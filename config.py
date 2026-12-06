@@ -7,8 +7,8 @@ BC = Callable[[np.ndarray, float], np.ndarray]
 
 def zero(s, L): return np.zeros_like(s)
 def one(s, L):  return np.ones_like(s)
-def production_bd_x(s, L): return np.sin(2 * np.pi * s / L)
-def production_bd_y(s, L): return np.sin(4 * np.pi * s / L)
+def production_bd_x(s, L): return 2 * np.sin(2 * np.pi * s / L)  
+def production_bd_y(s, L): return np.sin(4 * np.pi * s / L)     
 
 @dataclass(frozen=True)
 class ProjectConfig:
@@ -30,4 +30,5 @@ class ProjectConfig:
 
     @classmethod
     def production_config(cls, **kw):
-        return cls(top=production_bd_y, bottom=production_bd_y, left=production_bd_x, right=production_bd_x)
+        return cls(top=production_bd_x, bottom=production_bd_x,
+                   left=production_bd_y, right=production_bd_y, **kw)
