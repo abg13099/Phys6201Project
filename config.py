@@ -12,7 +12,7 @@ def production_bd_y(s, L): return np.sin(4 * np.pi * s / L)
 
 @dataclass(frozen=True)
 class ProjectConfig:
-    L: float = 100
+    L: float = 10
     N: int = 100
     tol: float = 1e-7
     top: BC = zero

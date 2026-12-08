@@ -1,5 +1,5 @@
 import matplotlib.pyplot as plt
-from matplotlib.colors import LogNorm, Normalize
+from matplotlib.colors import Normalize, SymLogNorm
 import numpy as np
 from pathlib import Path
 
@@ -20,18 +20,16 @@ def exact_production(s: np.ndarray, L: float) -> np.ndarray:
     return (2 * np.sin(k1 * X) * np.cosh(k1 * (Y - L / 2)) / np.cosh(k1 * L / 2)
             + np.sin(k2 * Y) * np.cosh(k2 * (X - L / 2)) / np.cosh(k2 * L / 2))
 
-def plot_testing(s, V, V_exact, L, path: Path):
-    fig, (a, b) = plt.subplots(1, 2, figsize=(10, 4.2), constrained_layout=True)
-    ext = (0, L, 0, L)
-    im = a.imshow(V, origin='lower', extent=ext, cmap='Blues', vmin=0, vmax=1)
-    a.contour(s, s, V, levels=np.linspace(0.1, 0.9, 9), colors='k', linewidths=0.6)
-    fig.colorbar(im, ax=a, label='$V$')
-    err = np.abs(V - V_exact) + 1e-16
-    im = b.imshow(err, origin='lower', extent=ext, cmap='Blues', norm=LogNorm(1e-6, err.max()))
-    fig.colorbar(im, ax=b, label='$|V - V_{exact}|$')
-    for ax, t in [(a, 'Numerical solution'), (b, 'Absolute error')]:
-        ax.set(xlabel='$x$', ylabel='$y$', title=t)
+def plot_error(s, V, V_exact, L, path: Path):
+    fig, ax = plt.subplots(figsize=(5.5, 4.6), constrained_layout=True)
+    err = V - V_exact
+    e_max = np.abs(err).max()
+    norm = SymLogNorm(linthresh=1e-6, vmin=-e_max, vmax=e_max, base=10)
+    im = ax.imshow(err, origin='lower', extent=(0, L, 0, L), cmap='RdBu_r', norm=norm)
+    fig.colorbar(im, ax=ax, label='$V - V_{exact}$')
+    ax.set(xlabel='$x$', ylabel='$y$', title='Error', aspect='equal')
     fig.savefig(path)
+    plt.close(fig)
 
 def plot_convergence(histories: dict, path: Path):
     fig, ax = plt.subplots(figsize=(6, 4), constrained_layout=True)

@@ -1,0 +1,192 @@
+\documentclass[12pt]{article}
+
+\makeatletter
+\def\input@path{{../../../sty/}}
+\makeatother
+
+\usepackage{macros}
+\usepackage{amsmath, bookmark, booktabs, graphicx, hyperref, parskip, xcolor}
+\usepackage[hypcap=false]{caption}
+\usepackage{subcaption}
+\usepackage{float}
+
+\geometry{margin=1in}
+\graphicspath{{figures/}}
+
+\title{Phys 6201 --- Project: The Relaxation Method}
+\author{Ahmed Guler}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+
+This is my term project for Physics 6201. We use the method of relaxation to numerically solve Laplace's equation $\nabla^2V = 0$ on an $L \times L$ square with prescribed boundary conditions. We first test our results on a very easy test potential, before verifying it on a more complicated one. Finally, we present some results on how our method converged, and compare the plots of the exact analytic solutions for these potentials obtained via separation of variables to our numerical solutions. The code for the project is available at this Github link \url{https://github.com/abg13099/Phys6201Project/tree/main} 
+
+% ============================================================================
+\section{Methodology}
+% ============================================================================
+
+We rely on the mean value property for harmonic functions, where $\nabla^2 V = 0$ implies that the value of $V$ at a point is the average of the values of $V$ in a circle around that point. In that vein we model $V$ by an $(N+1) \times (N+1)$ matrix, where we use the given boundary functions to determine the values at the boundary of our grid. Then, we successively replace the value $V_{i, j}$ for interior points of our matrix with the average value of the neighbors of $V_{i,j}$ via the formula  
+\begin{equation}
+  V^{(n + 1)}_{i, j} = \frac{1}{4} \left(V^{(n)}_{i - 1, j} + V^{(n)}_{i + 1, j} + V^{(n)}_{i, j - 1} + V^{(n)}_{i, j + 1}\right)
+\end{equation}
+The iteration stops when the root mean squared change of the interior points between successive iterations falls below a threshold $\tau$, i.e. when
+\begin{equation}
+  \Delta_{\mathrm{rms}}^{(k)} = \left[\frac{1}{(N-1)^2}\sum_{i,j=1}^{N-1}
+  \left(V_{i,j}^{(k)} - V_{i,j}^{(k-1)}\right)^2\right]^{1/2} < \tau.
+\end{equation}
+
+We model our matrices using the Python Numpy library. $L, N$ and $\tau$ can be specified in config.py, and for these experiments were set to $L = 10, N = 100$ and $\tau = 10^{-7}$. The boundary functions can also be defined in the config. We then run through a main loop that uses the above relaxation method to compute the numerical approximations of $V$, and provide a host of plotting utilities to plot the resulting potential and additional plots detailing the convergence.  
+
+% ============================================================================
+\section{Testing Phase}
+% ============================================================================
+
+For this phase we are given the boundary conditions 
+\[
+  V = 0 \text{ at } x = 0, L, y = 0 \qquad V = 1 \text{ at } y = L
+\]
+
+\subsection{Analytic solution}
+
+We solve the problem via separation of variables, where we assume $V$ has the form $X(x)Y(y)$, finding that $X(x) = A \cos kx + B \sin kx$ and $Y(y) = C \cosh ky + D \sinh ky$. Using the boundary conditions for $x = 0, x = L, y = 0$ we find that $A = 0$, $C = 0$, and $k = \frac{n\pi}{L}$, which gives us a host of possible solutions. Combining these solutions and using Fourier analysis to ensure that $V = 1$ when $y = L$, we obtain
+\begin{equation}
+  V(x, y) = \sum_{n\ \mathrm{odd}} \frac{4}{n\pi}
+  \sin\!\left(\frac{n\pi x}{L}\right)
+  \frac{\sinh(n\pi y / L)}{\sinh(n\pi)}.
+\end{equation}
+
+For practical purposes we only use the terms of this series up to $n = 199$.
+\subsection{Results}
+First we plot the potentials we obtain through both the numerical and exact solution, with both a 3d contour and heat map. 
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}{0.45\textwidth}
+    \includegraphics[width=\linewidth]{potential_testing_surface.pdf}
+    \caption{Numerical}
+  \end{subfigure}
+  \begin{subfigure}{0.45\textwidth}
+    \includegraphics[width=\linewidth]{exact_testing_surface.pdf}
+  \end{subfigure}
+  \caption{Testing-phase potential, for both the numerical and exact cases.}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.40\textwidth}
+    \includegraphics[width=\linewidth]{potential_testing_heatmap.pdf}
+    \caption{Numerical}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}{0.40\textwidth}
+    \includegraphics[width=\linewidth]{exact_testing_heatmap.pdf}
+    \caption{Analytic}
+  \end{subfigure}
+  \caption{Testing-phase potential, viewed from above.}
+\end{figure}
+
+We include some statistics on the convergence of our numerical solution. The total RMS error is generally very small, though the highest error between two points of our grid can be large, especially with a finer grid, where our $\tau$ was likely too small to get the error as low as it did on the coarser grids.
+
+We also plot the error between the numerical and exact solutions. The peak error can be seen to concentrate near the corners. This could very well be because we cut off the Fourier series early, which we can already see on the contour led to edges that were smoothed out and not exactly flat on our exact solution.
+
+\noindent
+\begin{minipage}[c]{0.40\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{testing.pdf}
+  \captionof{figure}{The error between our two solutions.}
+  \label{fig:testing-error}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.57\textwidth}
+  \centering
+  \small
+  \captionof{table}{Testing phase: cost and accuracy against grid size, with $\tau = 10^{-7}$.}
+  \label{tab:scan}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{rrccr}
+    \toprule
+    $N$ & Iterations & \shortstack{Max error\\(all)} & \shortstack{RMS error\\(middle)} & \shortstack{Run\\time (s)} \\
+    \midrule
+    25  & 1229  & $2.53\times10^{-2}$ & $2.30\times10^{-4}$ & 0.02 \\
+    50  & 4210  & $5.01\times10^{-2}$ & $9.21\times10^{-5}$ & 0.12 \\
+    100 & 14017 & $9.72\times10^{-2}$ & $2.99\times10^{-4}$ & 0.90 \\
+    200 & 44795 & $1.79\times10^{-1}$ & $1.21\times10^{-3}$ & 10.24 \\
+    \bottomrule
+  \end{tabular}
+\end{minipage}
+
+\newpage
+
+% ============================================================================
+\section{Production Phase}
+% ============================================================================
+
+The production potential has $V = 2\sin(2\pi x/L)$ on $y = 0$ and $y = L$, and
+$V = \sin(4\pi y/L)$ on $x = 0$ and $x = L$.
+
+\subsection{Analytic solution}
+
+The analytic solution can be solved via separation of variables, in order to obtain: 
+\begin{equation}
+  V(x, y) = 2\sin\!\left(\frac{2\pi x}{L}\right)
+  \frac{\cosh\!\big(2\pi (y - L/2)/L\big)}{\cosh \pi}
+  + \sin\!\left(\frac{4\pi y}{L}\right)
+  \frac{\cosh\!\big(4\pi (x - L/2)/L\big)}{\cosh 2\pi}.
+\end{equation}
+
+\subsection{Results}
+
+Once again, we plot the exact and numerical solutions as both contours and heatmaps.   
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}{0.44\textwidth}
+    \includegraphics[width=\linewidth]{potential_production_surface.pdf}
+    \caption{Numerical}
+  \end{subfigure}
+  \begin{subfigure}{0.44\textwidth}
+    \includegraphics[width=\linewidth]{exact_production_surface.pdf}
+    \caption{Analytic}
+  \end{subfigure}
+  \caption{Production-phase potential. $N = 100, L = 10, \tau = 10^{-7}$}
+\end{figure}
+
+\vspace{-1em}
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}{0.41\textwidth}
+    \includegraphics[width=\linewidth]{potential_production_heatmap.pdf}
+    \caption{Numerical}
+  \end{subfigure}
+  \begin{subfigure}{0.41\textwidth}
+    \includegraphics[width=\linewidth]{exact_production_heatmap.pdf}
+    \caption{Analytic}
+  \end{subfigure}
+  \caption{Production-phase potential, viewed from above.}
+\end{figure}
+
+We also once again plot the absolute error between the exact and numerical solutions. With the production solution, we find a smaller error than that for the testing solution, and our error is generally concentrated closer to the boundary. 
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.5\textwidth]{production_error.pdf}
+  \caption{Error between the numerical and analytic production solutions,
+  $V - V_{exact}$.}
+\end{figure}
+
+% ============================================================================
+\section{Conclusion}
+% ============================================================================
+
+We have used the method of relaxation to find numerical estimations of potentials with given boundary values. We were able to do this for both a very simple test potential, and a somewhat more complicated production potential. In doing so we were able to also collect some summary statistics on the convergence of our method with respect to the level to which we subdivided our space and the rms between iterations, $\tau$, at which we stopped our simulation.
+
+We have seen that even with a fine grid, at our chosen $\tau$ we end up with a small RMS error between our numerical solution and the expected exact solution. With a fixed $\tau = 10^{-7}$, and a grid split onto $200$ segments, we were able to get an RMS as low as $1.21 \times 10^{-3}$ between our numerical solution and the exact solution, and with smaller $\tau$ we could have conceivably gotten an even better estimate. Furthermore, even on my somewhat modest laptop this method converged very quickly, and our slowest run time was only ~10 seconds.
+
+Overall, we've shown that relaxation methods give a very effective way to estimate potentials, and that our code was successful at estimating both the testing and production potentials.
+\end{document}
